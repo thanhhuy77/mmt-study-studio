@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MMT Study Studio — Phần mềm Kiểm tra & Gia sư Mạng Máy Tính</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">NET</div>
+      <div>
+        <h1>MMT Study Studio</h1>
+        <p>Mạng máy tính căn bản (NEES330380) • Tự chọn chương, số câu, gợi ý &amp; AI Chatbot</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="homeBtn" class="btn btn-sm hidden">🏠 Chọn đề mới</button>
+      <button type="button" id="toggleChatBtn" class="btn btn-sm">🤖 Ẩn/Hiện Chatbot</button>
+      <button type="button" id="themeBtn" class="btn btn-sm">🌙 Giao diện tối</button>
+    </div>
+  </header>
+
+  <!-- MAIN SPLIT WORKSPACE -->
+  <main id="workspace" class="workspace">
+    <!-- LEFT: SETUP / QUIZ / RESULT -->
+    <section class="main-pane">
+
+      <!-- SCREEN 1: EXAM BUILDER -->
+      <div id="setupScreen" class="card">
+        <div class="section-title">
+          <span>📚 Bước 1: Chọn 1 hoặc nhiều chương muốn kiểm tra</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="selAllBtn" class="btn btn-sm">Chọn tất cả</button>
+            <button type="button" id="selNoneBtn" class="btn btn-sm">Bỏ chọn</button>
+          </div>
+        </div>
+
+        <div id="chapterGrid" class="chapter-grid"></div>
+
+        <div class="setup-row">
+          <!-- Source selector -->
+          <div class="sub-panel">
+            <label class="field-lbl">🎯 Bước 2: Chọn nguồn câu hỏi</label>
+            <div class="radio-stack">
+              <label class="radio-opt">
+                <input type="radio" name="srcMode" value="new" checked />
+                <span><b>✨ Sát Giáo trình mới (100% Tiếng Việt)</b> — gợi ý &amp; giải thích viết tay</span>
+              </label>
+              <label class="radio-opt">
+                <input type="radio" name="srcMode" value="vi_all" />
+                <span><b>📘 Giáo trình mới + Ngân hàng Moodle (Chỉ Tiếng Việt)</b></span>
+              </label>
+              <label class="radio-opt">
+                <input type="radio" name="srcMode" value="all" />
+                <span><b>🌐 Toàn bộ (Giáo trình mới + Full 384 câu Moodle gồm CCNA)</b></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Question count & timer -->
+          <div class="sub-panel" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+            <div>
+              <label class="field-lbl">🔢 Bước 3: Tự chọn số câu hỏi <span id="availHint" style="color:var(--primary)"></span></label>
+              <div class="pill-row" id="countPills">
+                <button type="button" class="pill" data-n="10">10</button>
+                <button type="button" class="pill active" data-n="20">20</button>
+                <button type="button" class="pill" data-n="30">30</button>
+                <button type="button" class="pill" data-n="40">40</button>
+                <button type="button" class="pill" data-n="50">50</button>
+                <button type="button" class="pill" data-n="all">Tất cả</button>
+                <input type="number" id="customCount" class="num-input" min="1" value="20" title="Nhập số câu tùy ý" />
+              </div>
+            </div>
+
+            <div>
+              <label class="field-lbl">⏱️ Thời gian làm bài &amp; Chế độ</label>
+              <div class="pill-row" id="timerPills">
+                <button type="button" class="pill active" data-min="0">Không giới hạn</button>
+                <button type="button" class="pill" data-min="15">15 phút</button>
+                <button type="button" class="pill" data-min="30">30 phút</button>
+                <button type="button" class="pill" data-min="45">45 phút</button>
+                <button type="button" class="pill" data-min="60">60 phút</button>
+              </div>
+              <label style="display:flex; align-items:center; gap:7px; margin-top:10px; font-size:12.5px; cursor:pointer;">
+                <input type="checkbox" id="onlyWrongChk" />
+                <span>🔁 Chỉ luyện các câu từng làm sai (<b id="savedWrongCount">0</b> câu đã lưu)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+          <div id="setupWarn" style="font-size:12.5px; color:var(--red); font-weight:600;"></div>
+          <button type="button" id="startExamBtn" class="btn btn-primary btn-lg">🚀 Bắt đầu làm bài kiểm tra</button>
+        </div>
+
+        <!-- Exam History -->
+        <div id="historyBox" class="hidden" style="margin-top:18px; padding-top:14px; border-top:1px solid var(--border);">
+          <div class="section-title">
+            <span>📈 Lịch sử kiểm tra gần đây</span>
+            <button type="button" id="clearHistoryBtn" class="btn btn-sm">Xóa lịch sử</button>
+          </div>
+          <div id="historyList"></div>
+        </div>
+      </div>
+
+      <!-- SCREEN 2: ACTIVE QUIZ -->
+      <div id="quizScreen" class="card hidden">
+        <div class="quiz-head">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:7px;">
+            <span id="qCounter" style="font-weight:800; color:var(--primary); font-size:14px;">Câu 1 / 20</span>
+            <span id="qSourceBadge" class="badge badge-new">✨ Giáo trình mới</span>
+            <span id="qTopicBadge" class="badge badge-topic">Chủ đề</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; font-size:12.5px;">
+            <span id="timerBadge" class="badge badge-timer hidden">⏱️ 30:00</span>
+            <span id="hintStat" style="color:var(--amber); font-weight:700;">💡 Gợi ý: 0</span>
+            <span id="scoreStat" style="font-family:Consolas,monospace; font-weight:800;">Đúng: 0/0</span>
+            <button type="button" id="finishNowBtn" class="btn btn-sm btn-emerald">Nộp bài ✓</button>
+          </div>
+        </div>
+
+        <div class="progress-bar"><div id="progFill" class="progress-fill" style="width:5%"></div></div>
+
+        <div id="qPrompt" class="q-prompt"></div>
+        <div id="qImages" class="q-images hidden"></div>
+        <div id="multiNote" class="hidden" style="font-size:12px; color:var(--primary); font-weight:700; margin-bottom:8px;">☑️ Câu hỏi chọn NHIỀU đáp án — tick các đáp án rồi bấm "Chấm câu này"</div>
+
+        <!-- Hint Box -->
+        <div id="hintBox" class="hint-box hidden"></div>
+
+        <!-- Options -->
+        <div id="optionsList" class="options-list"></div>
+
+        <!-- Multi-select submit button -->
+        <div id="multiSubmitRow" class="hidden" style="margin-bottom:12px;">
+          <button type="button" id="multiSubmitBtn" class="btn btn-primary">✓ Chấm câu này</button>
+        </div>
+
+        <!-- Detailed Explanation Panel -->
+        <div id="explainBox" class="explain-box hidden">
+          <div class="explain-head">
+            <strong id="explainVerdict" style="font-size:14px;"></strong>
+            <button type="button" id="askBotBtn" class="btn btn-sm btn-primary">🤖 Hỏi Chatbot giải thích mở rộng câu này</button>
+          </div>
+          <div id="explainSummary" class="explain-sec" style="font-weight:700;"></div>
+          <div id="explainDetail" class="explain-sec"></div>
+          <div id="explainWrong" class="explain-sec" style="color:var(--muted);"></div>
+          <div id="explainTip" class="explain-tip hidden"></div>
+          <div id="moodleWarnBox" class="moodle-warn hidden"></div>
+        </div>
+
+        <!-- Navigation Footer -->
+        <div class="quiz-footer">
+          <button type="button" id="prevBtn" class="btn">← Câu trước</button>
+          <button type="button" id="hintBtn" class="btn btn-amber">💡 Xem gợi ý (H)</button>
+          <button type="button" id="nextBtn" class="btn btn-primary">Câu tiếp →</button>
+        </div>
+
+        <!-- Quick Question Map -->
+        <div class="q-grid-wrap">
+          <div style="font-size:11.5px; color:var(--muted); margin-bottom:6px; font-weight:600;">Bản đồ câu hỏi (nhấn số để nhảy nhanh):</div>
+          <div id="qGrid" class="q-grid"></div>
+        </div>
+      </div>
+
+      <!-- SCREEN 3: RESULT & ANALYTICS -->
+      <div id="resultScreen" class="card hidden">
+        <div class="score-hero">
+          <div style="font-size:13px; color:var(--muted); font-weight:700;">KẾT QUẢ BÀI KIỂM TRA</div>
+          <div id="finalScore" class="score-big">0 / 20</div>
+          <div id="finalMsg" style="font-size:14px; font-weight:700; margin-top:6px;"></div>
+          <div id="finalStats" class="stat-pills"></div>
+          <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:16px;">
+            <button type="button" id="retryWrongBtn" class="btn btn-amber hidden">🔁 Làm lại chỉ các câu sai &amp; cần gợi ý</button>
+            <button type="button" id="retrySameBtn" class="btn btn-primary">🔀 Làm lại đề mới cùng cấu hình</button>
+            <button type="button" id="backSetupBtn" class="btn">🏠 Quay về chọn chương</button>
+          </div>
+        </div>
+
+        <div class="section-title">📊 Thống kê độ vững theo từng Chương</div>
+        <div id="chapterBreakdown" style="margin-bottom:16px;"></div>
+
+        <div class="section-title">
+          <span>📝 Xem lại chi tiết các câu hỏi</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="revWrongBtn" class="pill active">Chỉ câu sai</button>
+            <button type="button" id="revAllBtn" class="pill">Tất cả</button>
+          </div>
+        </div>
+        <div id="reviewList"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT: AI TUTOR CHATBOT -->
+    <aside class="card chat-pane">
+      <div class="chat-header">
+        <div>
+          <h2>🤖 Gia sư Chatbot MMT</h2>
+          <div id="chatModeLabel" class="chat-mode">● Sẵn sàng Offline (Tra cứu 6 chương + Giải Subnet/VLSM/EUI-64)</div>
+        </div>
+        <div style="display:flex; gap:5px;">
+          <button type="button" id="apiToggleBtn" class="btn btn-sm" title="Gắn Gemini API Key để mở rộng AI không giới hạn">⚙️ AI Key</button>
+          <button type="button" id="clearChatBtn" class="btn btn-sm" title="Xóa đoạn chat">🗑️</button>
+        </div>
+      </div>
+
+      <!-- Optional Gemini API Key Drawer -->
+      <div id="apiDrawer" class="api-box hidden">
+        <div><b>🔑 Nâng cấp AI mở rộng (Tùy chọn — không bắt buộc):</b> Dán Gemini API Key miễn phí (từ aistudio.google.com) để hỏi mở rộng sâu vô hạn. Để trống sẽ dùng bộ não Offline 6 chương + máy tính IP!</div>
+        <div style="display:flex; gap:6px;">
+          <input type="password" id="apiKeyInput" class="chat-input" placeholder="Dán Gemini API Key (AIza...)..." />
+          <button type="button" id="saveApiBtn" class="btn btn-sm btn-primary">Lưu</button>
+        </div>
+      </div>
+
+      <!-- Quick Ask Chips -->
+      <div class="chat-chips">
+        <button type="button" class="chip" data-ask="__CURRENT__">❓ Giải thích câu đang làm</button>
+        <button type="button" class="chip" data-ask="Hướng dẫn bấm Casio fx-580VN X cho Chương 2">🖩 Mẹo bấm Casio</button>
+        <button type="button" class="chip" data-ask="Phân biệt CSMA/CD và CSMA/CA">📶 CSMA/CD vs CA</button>
+        <button type="button" class="chip" data-ask="vlsm 100 50 25 2">📐 Thử giải VLSM</button>
+        <button type="button" class="chip" data-ask="Phân biệt OSPF Longest Prefix Match và AD">🧭 LPM vs AD</button>
+        <button type="button" class="chip" data-ask="Phân biệt IDS và IPS">🛡️ IDS vs IPS</button>
+      </div>
+
+      <!-- Chat Log -->
+      <div id="chatMessages" class="chat-messages"></div>
+
+      <!-- Chat Input -->
+      <form id="chatForm" class="chat-input-bar">
+        <input type="text" id="chatInput" class="chat-input" placeholder="Hỏi lý thuyết, gõ IP (192.168.1.75/27), MAC, vlsm..." autocomplete="off" />
+        <button type="submit" class="btn btn-primary btn-sm">Gửi</button>
+      </form>
+    </aside>
+  </main>
+
+  <!-- DATA SCRIPTS (100% file:// compatible, ZERO CORS!) -->
+  <script src="data/curated_questions.js"></script>
+  <script src="data/bank_questions.js"></script>
+  <script src="data/explanations.js"></script>
+  <script src="data/knowledge.js"></script>
+  <script src="chatbot.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
